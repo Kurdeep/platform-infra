@@ -70,3 +70,28 @@ output "guardrail_id" {
 output "guardrail_version" {
   value = module.guardrail.guardrail_version
 }
+
+module "gateway" {
+  source            = "../../modules/model-gateway"
+  name              = "model-gateway"
+  guardrail_id      = module.guardrail.guardrail_id
+  guardrail_arn     = module.guardrail.guardrail_arn
+  guardrail_version = module.guardrail.guardrail_version
+  approved_models = {
+    "nova-micro" = "us.amazon.nova-micro-v1:0"
+    "nova-lite"  = "us.amazon.nova-lite-v1:0"
+  }
+  team_quotas = {
+    platform = 100000
+    finance  = 50000
+    it       = 2000 # small on purpose for the quota demo
+  }
+  tags = module.tags.tags
+}
+
+output "gateway_function" {
+  value = module.gateway.function_name
+}
+output "usage_table" {
+  value = module.gateway.usage_table
+}
