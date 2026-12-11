@@ -32,3 +32,15 @@ provider "aws" {
 output "platform_tags" {
   value = module.tags.tags
 }
+
+module "platform_budget" {
+  source            = "../../modules/team-budget"
+  team              = "platform"
+  monthly_limit_usd = 10
+  alert_emails      = ["you@example.com"]
+  tags              = module.tags.tags
+}
+
+output "platform_budget" {
+  value = module.platform_budget.budget_name
+}
