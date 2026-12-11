@@ -44,3 +44,15 @@ module "platform_budget" {
 output "platform_budget" {
   value = module.platform_budget.budget_name
 }
+
+
+module "smoke_agent_role" {
+  source     = "../../modules/agent-role"
+  team       = "platform"
+  agent_name = "smoke"
+  tags       = module.tags.tags
+}
+
+output "smoke_role_arn" {
+  value = module.smoke_agent_role.role_arn
+}
