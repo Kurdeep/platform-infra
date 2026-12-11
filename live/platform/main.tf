@@ -56,3 +56,17 @@ module "smoke_agent_role" {
 output "smoke_role_arn" {
   value = module.smoke_agent_role.role_arn
 }
+
+module "guardrail" {
+  source = "../../modules/guardrail"
+  name   = "platform-default"
+  tags   = module.tags.tags
+}
+
+output "guardrail_id" {
+  value = module.guardrail.guardrail_id
+}
+
+output "guardrail_version" {
+  value = module.guardrail.guardrail_version
+}
