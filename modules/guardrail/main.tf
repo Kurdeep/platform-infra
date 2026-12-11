@@ -30,13 +30,19 @@ resource "aws_bedrock_guardrail" "this" {
   }
 
   sensitive_information_policy_config {
+    # Mask on both input and output
     dynamic "pii_entities_config" {
       for_each = ["EMAIL", "PHONE", "NAME"]
       content {
-        type   = pii_entities_config.value
-        action = "ANONYMIZE"
+        type           = pii_entities_config.value
+        action         = "ANONYMIZE"
+        input_action   = "ANONYMIZE"
+        input_enabled  = true
+        output_action  = "ANONYMIZE"
+        output_enabled = true
       }
     }
+    # Block outright
     dynamic "pii_entities_config" {
       for_each = ["CREDIT_DEBIT_CARD_NUMBER", "US_SOCIAL_SECURITY_NUMBER", "AWS_ACCESS_KEY", "AWS_SECRET_KEY"]
       content {
@@ -76,10 +82,13 @@ resource "aws_bedrock_guardrail" "this" {
   tags = var.tags
 }
 
-# Immutable version that the gateway pins to
+# Immutable version the gateway pins to; a new one is cut on every guardrail change
 resource "aws_bedrock_guardrail_version" "v" {
   guardrail_arn = aws_bedrock_guardrail.this.guardrail_arn
   description   = "Managed by Terraform"
+  lifecycle {
+    replace_triggered_by = [aws_bedrock_guardrail.this]
+  }
 }
 
 output "guardrail_id" {
