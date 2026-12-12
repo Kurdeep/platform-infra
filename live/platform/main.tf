@@ -87,6 +87,9 @@ module "gateway" {
     it       = 2000 # small on purpose for the quota demo
   }
   tags = module.tags.tags
+  team_rate_limits = {
+    it = { rps = 1, burst = 1 } # tight on purpose for the throttle demo
+  }
 }
 
 output "gateway_function" {
@@ -94,4 +97,10 @@ output "gateway_function" {
 }
 output "usage_table" {
   value = module.gateway.usage_table
+}
+output "gateway_url" {
+  value = module.gateway.api_url
+}
+output "team_invoke_arns" {
+  value = module.gateway.team_invoke_arns
 }

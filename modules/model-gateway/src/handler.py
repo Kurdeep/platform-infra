@@ -35,9 +35,11 @@ def guard(text, source):
 
 def handler(event, _ctx):
     team = (event.get("pathParameters") or {}).get("team")
+    if not team and event.get("path", "").startswith("/teams/"):
+        team = event["path"].split("/")[2]
     if team not in QUOTAS:
-        return reply(403, {"error": "unknown team"})
-
+        return reply(403, {"error": "unknown team"}
+)
     try:
         body = json.loads(event.get("body") or "{}")
     except json.JSONDecodeError:
