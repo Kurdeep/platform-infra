@@ -46,16 +46,6 @@ output "platform_budget" {
 }
 
 
-module "smoke_agent_role" {
-  source     = "../../modules/agent-role"
-  team       = "platform"
-  agent_name = "smoke"
-  tags       = module.tags.tags
-}
-
-output "smoke_role_arn" {
-  value = module.smoke_agent_role.role_arn
-}
 
 module "guardrail" {
   source = "../../modules/guardrail"
@@ -103,4 +93,58 @@ output "gateway_url" {
 }
 output "team_invoke_arns" {
   value = module.gateway.team_invoke_arns
+}
+
+data "aws_caller_identity" "me" {}
+
+resource "aws_s3_bucket" "agent_code" {
+  bucket        = "agent-code-${data.aws_caller_identity.me.account_id}-usw2"
+  force_destroy = true
+}
+
+resource "aws_s3_bucket_versioning" "agent_code" {
+  bucket = aws_s3_bucket.agent_code.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "agent_code" {
+  bucket = aws_s3_bucket.agent_code.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "agent_code" {
+  bucket                  = aws_s3_bucket.agent_code.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# Bootstrap upload of the first version; later code is deployed by the app pipeline
+resource "aws_s3_object" "chat_zip" {
+  bucket = aws_s3_bucket.agent_code.id
+  key    = "platform/chat/agent.zip"
+  source = "${path.root}/../../../agent-template-chat/build/agent.zip"
+  etag   = filemd5("${path.root}/../../../agent-template-chat/build/agent.zip")
+}
+
+module "chat_agent" {
+  source             = "../../modules/agent-runtime"
+  team               = "platform"
+  agent_name         = "chat"
+  code_bucket        = aws_s3_bucket.agent_code.id
+  code_key           = aws_s3_object.chat_zip.key
+  gateway_url        = "${module.gateway.api_url}/teams/platform/invoke"
+  gateway_invoke_arn = module.gateway.team_invoke_arns["platform"]
+  tags               = merge(module.tags.tags, { Application = "chat" })
+}
+
+output "chat_agent_arn" {
+  value = module.chat_agent.runtime_arn
 }
